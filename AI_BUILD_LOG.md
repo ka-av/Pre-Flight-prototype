@@ -72,4 +72,4 @@ See [LIMITATIONS.md](LIMITATIONS.md). The main ones:
 - The eval snippets were written alongside the rules, so the scores do not measure real-world accuracy.
 - The analysis uses pattern matching and simple tracing, not a full parser.
 - Gemini can be wrong and its answers can vary, so it never clears a finding. The free tier has a shared limit.
-- The recovery step uses made-up orders and template messages. It does not connect to Razorpay or send anything.
+- The recovery step uses made-up orders. It does not connect to Razorpay or send anything.
