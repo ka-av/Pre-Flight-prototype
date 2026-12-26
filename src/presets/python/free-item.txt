@@ -1,0 +1,81 @@
+import hashlib
+import hmac
+import json
+import os
+
+import razorpay
+from flask import Flask, abort, jsonify, redirect, request
+
+from db import connect
+
+app = Flask(__name__)
+client = razorpay.Client(
+    auth=(os.environ["RAZORPAY_KEY_ID"], os.environ["RAZORPAY_KEY_SECRET"])
+)
+
+
+def signature_matches(payload, signature, secret):
+    expected = hmac.new(secret.encode(), payload, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected.encode(), signature.encode())
+
+
+def ship_order(conn, razorpay_order_id):
+    conn.execute("INSERT INTO shipments (razorpay_order_id) VALUES (%s)", (razorpay_order_id,))
+
+
+@app.post("/webhooks/razorpay")
+def razorpay_webhook():
+    body = request.get_data()  # raw bytes, exactly as Razorpay signed them
+    signature = request.headers.get("X-Razorpay-Signature", "")
+    if not signature_matches(body, signature, os.environ["RAZORPAY_WEBHOOK_SECRET"]):
+        abort(400)
+
+    event = json.loads(body)
+    if event["event"] != "payment.captured":
+        return "", 200
+    razorpay_order_id = event["payload"]["payment"]["entity"]["order_id"]
+
+    with connect() as conn:
+        conn.execute(
+            "UPDATE orders SET status = 'paid' WHERE razorpay_order_id = %s",
+            (razorpay_order_id,),
+        )
+        ship_order(conn, razorpay_order_id)
+    return "", 200
+
+
+@app.post("/orders")
+def create_order():
+    with connect() as conn:
+        # Amount is in paise, as Razorpay expects
+        order = client.order.create({"amount": request.json["amount"], "currency": "INR"})
+        saved = conn.execute(
+            "INSERT INTO orders (razorpay_order_id, status) VALUES (%s, %s) RETURNING id",
+            (order["id"], "created"),
+        ).fetchone()
+    return jsonify(
+        order_id=saved["id"],
+        razorpay_order_id=order["id"],
+        callback_url="https://shop.example.com/payment/callback",
+    )
+
+
+@app.post("/payment/callback")
+def payment_callback():
+    with connect() as conn:
+        order = conn.execute(
+            "SELECT razorpay_order_id FROM orders WHERE id = %s", (request.json["order_id"],)
+        ).fetchone()
+    if order is None:
+        abort(404)
+
+    payload = f"{order['razorpay_order_id']}|{request.json['razorpay_payment_id']}".encode()
+    signature = request.json["razorpay_signature"]
+    if not signature_matches(payload, signature, os.environ["RAZORPAY_KEY_SECRET"]):
+        abort(400)
+    with connect() as conn:
+        conn.execute(
+            "UPDATE orders SET status = 'paid' WHERE id = %s", (request.json["order_id"],)
+        )
+        ship_order(conn, order["razorpay_order_id"])
+    return redirect("/thank-you")

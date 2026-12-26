@@ -1,0 +1,10 @@
+// routes/webhook.js
+router.post('/webhooks/razorpay', async (req, res) => {
+  const event = req.body;
+
+  if (event.event === 'payment.captured') {
+    await processOrder(event);
+  }
+
+  res.status(200).json({ received: true });
+});

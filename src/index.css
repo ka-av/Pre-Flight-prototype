@@ -1,0 +1,61 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/geist-mono';
+
+@theme {
+  --font-sans: 'Geist Variable', system-ui, sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
+  --color-canvas: #0b1120;
+  --color-panel: #0f172a;
+  --color-raised: #152036;
+  --color-line: #1e293b;
+  --color-ink: #e6ecf5;
+  --color-soft: #a3b1c6;
+  --color-faint: #7788a1;
+  --color-brand: #3395ff;
+  --color-red: #ef4444;
+  --color-amber: #f59e0b;
+  --color-green: #10b981;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+button {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #2b3a52 transparent;
+}
+
+.tok-comment { color: #7488a5; }
+.tok-string { color: #8fd6b4; }
+.tok-keyword { color: #7db9ff; }
+
+@keyframes verdict-in {
+  from { opacity: 0; transform: translateY(-4px); }
+}
+.verdict-in {
+  animation: verdict-in 220ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .verdict-in { animation: none; }
+}

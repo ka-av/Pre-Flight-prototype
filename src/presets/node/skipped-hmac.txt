@@ -1,0 +1,91 @@
+const express = require('express');
+const crypto = require('crypto');
+const Razorpay = require('razorpay');
+const db = require('./db');
+
+const app = express();
+const razorpay = new Razorpay({
+  key_id: 'rzp_test_DEMO0000000000',
+  key_secret: 'demo_secret_not_real',
+});
+
+function signatureMatches(payload, signature, secret) {
+  const expected = Buffer.from(crypto.createHmac('sha256', secret).update(payload).digest('hex'));
+  const received = Buffer.from(String(signature));
+  return expected.length === received.length && crypto.timingSafeEqual(expected, received);
+}
+
+async function shipOrder(conn, razorpayOrderId) {
+  await conn.query('INSERT INTO shipments (razorpay_order_id) VALUES ($1)', [razorpayOrderId]);
+}
+
+app.use(express.json());
+
+app.post('/webhooks/razorpay', async (req, res) => {
+  const signature = req.headers['x-razorpay-signature'];
+  if (!signatureMatches(JSON.stringify(req.body), signature, process.env.RAZORPAY_WEBHOOK_SECRET)) {
+    return res.status(400).send('Invalid signature');
+  }
+  const eventId = req.headers['x-razorpay-event-id'];
+  if (!eventId) return res.status(400).send('Missing event ID');
+
+  const event = req.body;
+  if (event.event !== 'payment.captured') return res.sendStatus(200);
+  const razorpayOrderId = event.payload.payment.entity.order_id;
+
+  const client = await db.connect();
+  try {
+    await client.query('BEGIN');
+    const claim = await client.query(
+      'INSERT INTO webhook_events (event_id) VALUES ($1) ON CONFLICT DO NOTHING',
+      [eventId]
+    );
+    if (claim.rowCount === 1) {
+      const paid = await client.query(
+        "UPDATE orders SET status = 'paid' WHERE razorpay_order_id = $1 AND status <> 'paid'",
+        [razorpayOrderId]
+      );
+      if (paid.rowCount === 1) await shipOrder(client, razorpayOrderId);
+    }
+    await client.query('COMMIT');
+    res.sendStatus(200);
+  } catch (err) {
+    await client.query('ROLLBACK');
+    res.sendStatus(500); // Razorpay will retry
+  } finally {
+    client.release();
+  }
+});
+
+app.post('/orders', async (req, res) => {
+  const result = await db.query('SELECT price_paise FROM products WHERE id = $1', [req.body.productId]);
+  const product = result.rows[0];
+  if (!product) return res.sendStatus(404);
+
+  const order = await razorpay.orders.create({
+    amount: product.price_paise, // paise: 499900 is ₹4,999
+    currency: 'INR',
+  });
+  const saved = await db.query(
+    'INSERT INTO orders (razorpay_order_id, status) VALUES ($1, $2) RETURNING id',
+    [order.id, 'created']
+  );
+  res.json({
+    orderId: saved.rows[0].id,
+    razorpayOrderId: order.id,
+    callbackUrl: 'http://shop.example.com/payment/callback',
+  });
+});
+
+app.post('/payment/callback', async (req, res) => {
+  const { orderId, razorpay_payment_id } = req.body;
+  const result = await db.query('SELECT razorpay_order_id FROM orders WHERE id = $1', [orderId]);
+  const order = result.rows[0];
+  if (!order) return res.sendStatus(404);
+
+  // TODO: verify razorpay_signature before launch
+  await db.query('UPDATE orders SET payment_id = $1 WHERE id = $2', [razorpay_payment_id, orderId]);
+  res.json({ status: 'processing' }); // the webhook marks it paid
+});
+
+app.listen(3000);

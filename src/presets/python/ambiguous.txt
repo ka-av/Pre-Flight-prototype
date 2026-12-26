@@ -1,0 +1,9 @@
+# routes/webhook.py
+@payments.post("/webhooks/razorpay")
+def razorpay_webhook():
+    event = request.json
+
+    if event["event"] == "payment.captured":
+        process_order(event)
+
+    return jsonify(received=True), 200
