@@ -32,7 +32,6 @@ One Claude agent built the prototype. No sub-agents were used.
 - Wrote the code, tests, presets, patches, README and LIMITATIONS.
 - Proposed the reading of each unclear point, such as when a missing signature check is red and when it is yellow.
 - Proposed the five additions: an order-status guard, a stored order ID check, a captured-payment check, the Patch-to-Pass metric and the "unofficial" notice.
-- Proposed and built the recovery step: checks on made-up sample orders, a total at risk and drafted messages.
 
 ## What I decided or built myself
 
@@ -42,9 +41,9 @@ I then used Gemini Pro to turn the idea into a build prompt, and Claude to build
 
 ## One AI output I rejected, corrected or improved, and why
 
-I improved Claude's first version of the prototype by adding the recovery step.
+I, Kaavya, improved Claude's first version of the prototype by adding the recovery step.
 
-That version only caught bugs before go-live. I questioned whether it really fitted the "Recover & Grow with AI" track. Claude agreed that it only partly did, because it prevented losses but recovered nothing, and suggested a recovery step as one option. I chose to add it. The app now also finds sample orders that were already underpaid or shipped twice, totals the money at risk and drafts a message to help get it back.
+That version only caught bugs before go-live. I questioned whether it really fitted the "Recover & Grow with AI" track. Claude agreed that it only partly did, because it prevented losses but recovered nothing, and suggested a recovery step as one option. I chose to add it, and Claude built it. The app now also finds sample orders that were already underpaid or shipped twice, totals the money at risk and drafts a message to help get it back.
 
 ## Bugs the tests found in the AI's own code
 
