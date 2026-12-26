@@ -5,7 +5,6 @@
 - **Claude Opus 5.6** in a Claude Code project: spec review, research, code, tests and documentation.
 - **Gemini 3.5 Flash-Lite**: the live AI inside the prototype.
 - **Gemini Pro**: produced the key build prompt that Claude worked from.
-- **Claude**, in separate threads of the same project: revised the one-pager, built the pitch deck and wrote the video script.
 
 ## Key prompts and workflow
 
