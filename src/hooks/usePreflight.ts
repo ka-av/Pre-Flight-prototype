@@ -6,6 +6,8 @@ import { buildPatch } from '../engine/patches';
 import type { Finding, Language, ReviewMode, ScanResult } from '../engine/types';
 import { assemble, scan } from '../engine/verdict';
 import { PRESETS } from '../presets';
+import { checksFor, findRecoverable, type RecoveryCheck } from '../recovery/recovery';
+import { SAMPLE_ORDERS } from '../recovery/sampleOrders';
 
 export interface Metrics {
   hardBlocks: number;
@@ -28,6 +30,7 @@ export function usePreflight() {
   const [apiKey, setApiKey] = useState('');
   const [signOffs, setSignOffs] = useState<Record<string, string>>({});
   const [metrics, setMetrics] = useState<Metrics>(EMPTY);
+  const [exposure, setExposure] = useState<RecoveryCheck[]>([]);
 
   const counted = useRef(new Set<string>());
   const failingSince = useRef<number | undefined>(undefined);
@@ -36,6 +39,9 @@ export function usePreflight() {
   const record = useCallback((next: ScanResult) => {
     setResult(next);
     setSignOffs({});
+    // Fixing the code does not undo past orders, so a clean re-scan keeps the last money bugs found.
+    const checks = checksFor(next);
+    if (checks.length) setExposure(checks);
     const now = performance.now();
     let patchToPass: number | undefined;
     if (next.verdict === 'GREEN') {
@@ -93,6 +99,7 @@ export function usePreflight() {
     setPresetId(id);
     setLanguage(lang);
     setCode(source);
+    setExposure([]);
     failingSince.current = undefined;
     void run(source, lang, mode);
   };
@@ -125,10 +132,13 @@ export function usePreflight() {
     setApiKey('');
     setSignOffs({});
     setMetrics(EMPTY);
+    setExposure([]);
   };
 
+  const recovery = useMemo(() => findRecoverable(SAMPLE_ORDERS, exposure), [exposure]);
+
   return {
-    presetId, language, code, setCode, result, scanning, mode, setMode, apiKey, setApiKey, signOffs, metrics, patch,
+    presetId, language, code, setCode, result, scanning, mode, setMode, apiKey, setApiKey, signOffs, metrics, patch, recovery,
     stale: !!result && result.code !== code,
     runScan, load, applyPatch, signOff, reset,
   };

@@ -20,6 +20,13 @@
 
 These gaps mean "zero silent passes" holds only inside each rule's scope. A GREEN is not a security audit.
 
+## Recovery step
+
+- **The orders are made up.** They do not come from a Razorpay account, and the total does not estimate any real merchant's loss.
+- **It is not linked to the scanned code.** The scan decides which checks run. The same sample orders are used every time.
+- **Two problems only:** underpaid orders and orders fulfilled twice. Forged payments and paid orders that never shipped are not covered.
+- **Messages are templates, also in live LLM mode.** They contain a placeholder instead of a payment link, and nothing is sent.
+
 ## Trade-offs
 
 - **More warnings, fewer misses.** Safe code that relies on hidden middleware gets YELLOW. The Dev Override Rate is there to show when this becomes too much.

@@ -6,13 +6,14 @@ import { LayerPanel } from './components/LayerPanel';
 import { MetricsBar } from './components/MetricsBar';
 import { ModeSwitch } from './components/ModeSwitch';
 import { LanguageToggle, PresetTabs } from './components/PresetTabs';
+import { RecoveryPanel } from './components/RecoveryPanel';
 import { VerdictBanner } from './components/VerdictBanner';
 import type { Severity } from './engine/types';
 import { usePreflight } from './hooks/usePreflight';
 
 export default function App() {
   const pf = usePreflight();
-  const [tab, setTab] = useState<'findings' | 'diff'>('findings');
+  const [tab, setTab] = useState<'findings' | 'diff' | 'recovery'>('findings');
   const [showEvals, setShowEvals] = useState(false);
   const [focus, setFocus] = useState<{ line: number; tick: number }>();
 
@@ -33,6 +34,8 @@ export default function App() {
 
   const jump = (line: number) => setFocus((f) => ({ line, tick: (f?.tick ?? 0) + 1 }));
   const changes = pf.patch ? 'Diff' : 'Diff (none)';
+  const affected = pf.recovery.cases.length;
+  const tabs = { findings: 'Findings by layer', diff: changes, recovery: affected ? `Recovery (${affected})` : 'Recovery' };
   const layerProps = { result: pf.result, stale: pf.stale, signOffs: pf.signOffs, onSignOff: pf.signOff, onJump: jump };
 
   return (
@@ -66,7 +69,7 @@ export default function App() {
         <section aria-label="Results" className="flex h-[90vh] min-h-0 flex-col gap-2 p-2 lg:h-auto">
           <VerdictBanner result={pf.result} scanning={pf.scanning} stale={pf.stale} signedOff={Object.keys(pf.signOffs).length} patch={pf.patch} onApply={() => { pf.applyPatch(); setTab('findings'); }} />
           <div role="tablist" className="flex gap-1">
-            {(['findings', 'diff'] as const).map((t) => (
+            {(['findings', 'diff', 'recovery'] as const).map((t) => (
               <button
                 key={t}
                 role="tab"
@@ -74,7 +77,7 @@ export default function App() {
                 onClick={() => setTab(t)}
                 className={`rounded-md px-3 py-1 text-[12.5px] font-medium ${tab === t ? 'bg-raised text-ink' : 'text-faint hover:text-ink'}`}
               >
-                {t === 'findings' ? 'Findings by layer' : changes}
+                {tabs[t]}
               </button>
             ))}
           </div>
@@ -83,6 +86,8 @@ export default function App() {
               <LayerPanel layer={1} {...layerProps} />
               <LayerPanel layer={2} {...layerProps} control={<ModeSwitch mode={pf.mode} apiKey={pf.apiKey} onMode={pf.setMode} onKey={pf.setApiKey} />} />
             </div>
+          ) : tab === 'recovery' ? (
+            <RecoveryPanel report={pf.recovery} scanned={!!pf.result} fixed={!pf.stale && pf.result?.verdict === 'GREEN'} />
           ) : (
             <DiffView before={pf.code} patch={pf.patch} scanned={!!pf.result && !pf.stale} green={pf.result?.verdict === 'GREEN'} />
           )}

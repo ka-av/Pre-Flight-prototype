@@ -13,6 +13,13 @@ Unofficial prototype for a product case study. Not affiliated with Razorpay.
 
 GREEN needs both: no findings, and positive proof in the code for signatures, secrets, retries and fulfilment.
 
+## Recovery step
+
+Fixing the code does not undo orders that already went out. When a scan finds a bug that can cost money, the **Recovery** tab checks 10 made-up sample orders for ones that were underpaid or fulfilled twice, totals the money at risk and drafts a message for each (`src/recovery/`).
+
+- The checks are plain arithmetic, with no AI. If the data cannot settle an order, it is marked "Needs a person" and left out of the total.
+- The messages are simulated AI drafts, filled in from templates. Nothing is sent.
+
 Everything runs in the browser by default. No key or login is needed.
 
 ## Run locally
