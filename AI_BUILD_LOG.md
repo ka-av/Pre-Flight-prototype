@@ -19,6 +19,8 @@ The design is inspired by Bloom filters, which allow false positives but never f
 
 One Claude agent built the prototype. No sub-agents were used.
 
+**No LLM is called in the default demo.** AI tools helped build the prototype, but the scans and order checks run as fixed rules, and the explanations, preset fixes and recovery messages are prewritten. The plan for production is to call a real LLM for the Layer 2 review and the recovery messages.
+
 ## What AI did
 
 **Gemini Pro** turned my idea into the build prompt, which set out how to execute it: architecture, rules, presets, eval split and design direction.

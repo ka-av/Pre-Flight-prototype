@@ -6,6 +6,11 @@
 - The evals run in simulated mode only. Live LLM mode has no benchmark yet.
 - A successful live LLM review has not been tested end to end, because no key was used during the build. Error handling and reply parsing are tested.
 
+## No LLM in the default demo
+
+- **The default demo calls no LLM.** The scans and order checks run as fixed rules. The explanations, preset fixes and recovery messages are prewritten for this prototype.
+- **Production would call one.** The plan is to use a real LLM for the Layer 2 review and the recovery messages. That has not been built for the messages or proven for the review.
+
 ## Blind spots in the static analysis
 
 - **It is not a real parser.** The engine uses a small tokenizer, regular expressions and simple value tracing. It does not build a full syntax tree.

@@ -4,6 +4,10 @@ A guardrail that scans Razorpay Checkout and Webhook code for payment bugs befor
 
 Unofficial prototype for a product case study. Not affiliated with Razorpay.
 
+## No LLM is called in this demo
+
+By default, the public demo does not call an LLM. The scans and order checks really run, as fixed rules. The explanations, preset fixes and recovery messages were written in advance for this prototype. The plan for production is to call a real LLM for the Layer 2 review and the recovery messages. An optional live LLM mode exists for the review, but it has not completed a real review yet.
+
 ## How it decides
 
 | Layer | What it does | Result |
