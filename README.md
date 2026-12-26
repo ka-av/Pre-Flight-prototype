@@ -35,19 +35,6 @@ Click the button, sign in, and press **Deploy**. There are no environment variab
 
 The static build also works on Netlify (build command `npm run build`, publish directory `dist`), but live LLM mode needs Vercel.
 
-## Demo Walkthrough (90s)
-
-Record at 1280×720. Press **Reset Demo** between takes.
-
-| Time | Click | What to show |
-|---|---|---|
-| 0:00–0:10 | Nothing yet | Preset 1 is loaded. The code looks clean and uses the Razorpay SDK. |
-| 0:10–0:30 | **Run Pre-Flight Scan** | **RED**. Line 42 trusts `req.body.amount`, so an attacker can pay ₹1 for a ₹4,999 item. Layer 2 also finds the redirect and retry bugs. |
-| 0:30–0:40 | **Diff** | The patch adds a server-side price and a deduplicated webhook. |
-| 0:40–0:50 | **Apply Fix & Re-Scan** | The verdict flips to **GREEN**, with the proof listed under Layer 2. |
-| 0:50–1:10 | **Ambiguous / Partial Snippet** | **YELLOW**. `processOrder()` is not shown, so the tool refuses to guess. |
-| 1:10–1:18 | **Sign off**, type a reason, **Confirm** | The banner stays yellow and the override rate moves. |
-| 1:18–1:30 | **View Eval Results** | The 15 labelled snippets run live in the browser. |
 
 ## Live LLM mode (optional)
 
