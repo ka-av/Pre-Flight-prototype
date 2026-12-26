@@ -53,9 +53,14 @@ export default function App() {
         <section aria-label="Code" className="flex h-[70vh] min-h-0 flex-col border-line lg:h-auto lg:border-r">
           <PresetTabs active={pf.presetId} language={pf.language} onSelect={(id, l) => { pf.load(id, l); setTab('findings'); }} />
           <CodeEditor code={pf.code} language={pf.language} marks={marks} focus={focus} onChange={pf.setCode} />
+          {pf.mode === 'live' && (
+            <p className="shrink-0 border-t border-line px-3 py-1 text-[11.5px] text-soft">
+              Scans go to Google Gemini, which may learn from them. Don't paste private code or keys.
+            </p>
+          )}
           <div className="flex shrink-0 items-center gap-2 border-t border-line p-2">
-            <button onClick={() => { pf.runScan(); setTab('findings'); }} disabled={pf.scanning} className="rounded-md bg-brand px-4 py-2 font-semibold text-[#04101f] hover:bg-[#5aabff] disabled:opacity-60">
-              {pf.scanning ? 'Scanning' : 'Run Pre-Flight Scan'}
+            <button onClick={() => { pf.runScan(); setTab('findings'); }} className="rounded-md bg-brand px-4 py-2 font-semibold text-[#04101f] hover:bg-[#5aabff]">
+              Run Pre-Flight Scan
             </button>
             <button onClick={() => { pf.reset(); setTab('findings'); setFocus({ line: 1, tick: 0 }); }} className="rounded-md border border-line px-3 py-2 text-soft hover:border-faint hover:text-ink">
               Reset Demo
@@ -84,10 +89,10 @@ export default function App() {
           {tab === 'findings' ? (
             <div className="grid min-h-0 flex-1 grid-cols-1 gap-2 sm:grid-cols-2">
               <LayerPanel layer={1} {...layerProps} />
-              <LayerPanel layer={2} {...layerProps} control={<ModeSwitch mode={pf.mode} apiKey={pf.apiKey} onMode={pf.setMode} onKey={pf.setApiKey} />} />
+              <LayerPanel layer={2} {...layerProps} control={<ModeSwitch mode={pf.mode} waiting={pf.scanning} result={pf.stale ? undefined : pf.result} onMode={pf.setMode} />} />
             </div>
           ) : tab === 'recovery' ? (
-            <RecoveryPanel report={pf.recovery} scanned={!!pf.result} fixed={!pf.stale && pf.result?.verdict === 'GREEN'} />
+            <RecoveryPanel report={pf.recovery} live={pf.mode === 'live'} scanned={!!pf.result} fixed={!pf.stale && pf.result?.verdict === 'GREEN'} />
           ) : (
             <DiffView before={pf.code} patch={pf.patch} scanned={!!pf.result && !pf.stale} green={pf.result?.verdict === 'GREEN'} />
           )}

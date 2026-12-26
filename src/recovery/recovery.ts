@@ -16,7 +16,7 @@ export interface RecoveryCase {
   kind: RecoveryCheck | 'REVIEW';
   atRiskPaise: number;
   reason: string;
-  /** Drafted from a fixed template. Undefined when a person must decide first. */
+  /** The template draft, used when Gemini is off or unavailable. Undefined when a person must decide first. */
   message?: string;
 }
 
@@ -28,6 +28,19 @@ export interface RecoveryReport {
 }
 
 export const rupees = (paise: number) => `₹${(paise / 100).toLocaleString('en-IN', { minimumFractionDigits: paise % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
+
+/** Checks an AI draft against the order. Returns what is wrong, or undefined if it can be shown. */
+export function messageProblem(text: string, { order, kind, atRiskPaise }: RecoveryCase): string | undefined {
+  if (!text.trim() || text.length > 1200) return 'length';
+  if (!text.includes(order.id)) return 'order ID';
+  if (text.split('[payment link]').length !== 2) return 'payment link';
+  if (/https?:|www\.|@/i.test(text)) return 'other link or contact';
+  const allowed = kind === 'UNDERPAID' ? [atRiskPaise, order.capturedPaise, order.capturedPaise + atRiskPaise] : [atRiskPaise];
+  const amounts = [...text.matchAll(/(?:₹|\bRs\.?|\bINR)\s*([\d,]+(?:\.\d{1,2})?)/gi)].map((m) => Math.round(Number(m[1].replace(/,/g, '')) * 100));
+  if (amounts.some((a) => !allowed.includes(a))) return 'amount';
+  if (kind === 'UNDERPAID' && !amounts.includes(atRiskPaise)) return 'amount owed';
+  return undefined;
+}
 
 export function checksFor(result: Pick<ScanResult, 'layer1' | 'layer2'>): RecoveryCheck[] {
   const found = [...result.layer1, ...result.layer2].filter((f: Finding) => f.severity !== 'NOTE').map((f) => CHECK_FOR[f.rule]);

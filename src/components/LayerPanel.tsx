@@ -24,7 +24,7 @@ const COPY = {
   2: {
     name: 'Layer 2: Fail-Closed AI Auditor',
     tag: '',
-    budget: '~800ms (live LLM)',
+    budget: '~800ms (target)',
     owns: 'Owns what needs judgement: fulfilment, retries, secret scope, missing context.',
     clear: 'No warnings. Proof found in the code:',
   },
@@ -50,7 +50,7 @@ export function LayerPanel({ layer, result: latest, stale, signOffs, control, on
         <p className="text-[12px] leading-snug text-soft">{copy.owns}</p>
         <p className="font-mono text-[11px] text-faint">
           Budget {copy.budget}
-          {measured !== undefined && <span className="text-soft"> · this scan {ms(measured)}</span>}
+          {measured !== undefined && <span className="text-soft"> · this scan {ms(measured)}{layer === 2 && result?.savedReply ? ', saved AI reply' : ''}</span>}
         </p>
       </header>
       <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-2">

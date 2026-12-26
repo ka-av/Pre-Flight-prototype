@@ -4,9 +4,18 @@ A guardrail that scans Razorpay Checkout and Webhook code for payment bugs befor
 
 Unofficial prototype for a product case study. Not affiliated with Razorpay.
 
-## No LLM is called in this demo
+## Where the AI is
 
-By default, the public demo does not call an LLM. The scans and order checks really run, as fixed rules. The explanations, preset fixes and recovery messages were written in advance for this prototype. The plan for production is to call a real LLM for the Layer 2 review and the recovery messages. An optional live LLM mode exists for the review, but it has not completed a real review yet.
+The demo calls Google Gemini in two places, from the server (`api/`):
+
+1. **Code review.** After the rules run, Gemini reviews the payment logic. It can add yellow warnings. It cannot remove a rule's finding, clear a red block or create one.
+2. **Recovery messages.** Gemini writes a message for each affected sample order. The order ID and every amount are checked against the order before the message is shown.
+
+The red blocks, the order checks and the totals use fixed rules and arithmetic, not AI. The rule explanations and the preset fixes were written in advance.
+
+If Gemini is busy, over its free limit or not set up, the app uses the rules-only review and template messages instead. The label always says which one you are looking at, and **Turn AI off** switches it off.
+
+**Do not paste private code or keys.** Scanned code goes to Gemini's free tier, and Google can use free-tier content to improve its products. The app removes Razorpay keys and obvious secrets first, but that is only a safety net.
 
 ## How it decides
 
@@ -22,9 +31,9 @@ GREEN needs both: no findings, and positive proof in the code for signatures, se
 Fixing the code does not undo orders that already went out. When a scan finds a bug that can cost money, the **Recovery** tab checks 10 made-up sample orders for ones that were underpaid or fulfilled twice, totals the money at risk and drafts a message for each (`src/recovery/`).
 
 - The checks are plain arithmetic, with no AI. If the data cannot settle an order, it is marked "Needs a person" and left out of the total.
-- The messages are simulated AI drafts, filled in from templates. Nothing is sent.
+- Gemini writes the messages, with a template as the fallback. Nothing is sent.
 
-Everything runs in the browser by default. No key or login is needed.
+Visitors need no key or login.
 
 ## Run locally
 
@@ -42,19 +51,19 @@ npm run build
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fka-av%2FPre-Flight-prototype)
 
-Click the button, sign in, and press **Deploy**. There are no environment variables to set. After it deploys, open the link in a private window to confirm that it loads without a login. If it asks for one, turn off Deployment Protection in the Vercel project settings.
+Click the button, sign in, and press **Deploy**. To turn the AI on, create a free key in [Google AI Studio](https://aistudio.google.com/apikey), add it to the Vercel project as the environment variable `GEMINI_API_KEY`, and redeploy. Never put the key in the code. Without it, the app runs on rules only and says so.
 
-The static build also works on Netlify (build command `npm run build`, publish directory `dist`), but live LLM mode needs Vercel.
+After it deploys, open the link in a private window to confirm that it loads without a login. If it asks for one, turn off Deployment Protection in the Vercel project settings.
+
+The static build also works on Netlify (build command `npm run build`, publish directory `dist`), but the AI features need Vercel.
 
 
-## Live LLM mode (optional)
+## AI setup
 
-Click **Simulated AI Mode** in the Layer 2 header to switch, then paste your own Anthropic API key. The key stays in memory for that tab, goes to `/api/review` with each scan, and is not stored or logged by this app.
-
-- The model (`claude-opus-5-6`) can add warnings but cannot remove local ones or clear a RED.
-- An error, a timeout or an unreadable reply becomes YELLOW.
-- `npm run dev` does not serve `/api`. Use `npx vercel dev`.
-- Your code is sent to Anthropic in this mode. This model needs 30-day data retention.
+- `api/review.ts` and `api/message.ts` call `gemini-3.5-flash-lite`, and try once more if it is slow or busy.
+- The key stays on the server. Reviewed code is not stored or logged by this app.
+- Each visitor is limited to 8 AI calls a minute and 60 a day, counted per server instance.
+- `npm run dev` does not serve `/api`, so it runs on rules only. Use `npx vercel dev` to test the AI locally.
 
 ## Evals
 

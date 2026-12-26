@@ -1,8 +1,10 @@
-import { useState } from 'react';
-import { rupees, type RecoveryReport } from '../recovery/recovery';
+import { useEffect, useState } from 'react';
+import { writeMessage, type Draft } from '../recovery/liveMessage';
+import { rupees, type RecoveryCase, type RecoveryReport } from '../recovery/recovery';
 
 interface Props {
   report: RecoveryReport;
+  live: boolean;
   scanned: boolean;
   /** The current code passes, so only past orders are left to fix. */
   fixed: boolean;
@@ -14,7 +16,39 @@ const KIND = {
   REVIEW: { label: 'Needs a person', tone: 'bg-raised text-soft' },
 };
 
-export function RecoveryPanel({ report, scanned, fixed }: Props) {
+function Message({ item, live }: { item: RecoveryCase; live: boolean }) {
+  const [draft, setDraft] = useState<Draft>();
+  const writing = live && !!item.message && !draft;
+  useEffect(() => {
+    if (!live || !item.message) return;
+    const controller = new AbortController();
+    writeMessage(item, controller.signal).then((d) => !controller.signal.aborted && setDraft(d), () => {});
+    return () => controller.abort();
+  }, [item, live]);
+
+  const byAi = live && draft?.model;
+  const label = writing ? 'Gemini is writing' : byAi ? `Written by ${draft.model}` : live && draft?.fallback ? `Template, no AI: ${draft.fallback}` : 'Template, no AI';
+  return (
+    <section aria-label="Recovery message" className="flex min-h-0 flex-col p-3">
+      <h2 className="text-[13px] font-semibold">Recovery message</h2>
+      {item.message && (
+        <p className="mt-0.5 text-[11px]">
+          <span className={`inline-block rounded px-1.5 py-0.5 font-semibold ${byAi || writing ? 'bg-brand/20 text-brand' : 'bg-raised text-soft'}`}>{label}</span>
+        </p>
+      )}
+      <div aria-live="polite" className="mt-2 min-h-0 flex-1 overflow-y-auto whitespace-pre-line rounded-md bg-panel p-2.5 text-[12.5px] leading-snug">
+        {!item.message
+          ? 'No draft. The order data does not show what the customer owes, so a person needs to check it first.'
+          : writing
+            ? <span className="text-faint">Writing a message for {item.order.id}.</span>
+            : byAi ? draft.text : item.message}
+      </div>
+      <p className="mt-2 text-[12px] text-soft">{byAi ? 'Amounts and order ID checked against the order. ' : ''}Nothing is sent. A person reviews each message first.</p>
+    </section>
+  );
+}
+
+export function RecoveryPanel({ report, live, scanned, fixed }: Props) {
   const [picked, setPicked] = useState(0);
   const { cases } = report;
   if (!cases.length) {
@@ -58,16 +92,7 @@ export function RecoveryPanel({ report, scanned, fixed }: Props) {
             </li>
           ))}
         </ul>
-        <section aria-label="Recovery message" className="flex min-h-0 flex-col p-3">
-          <h2 className="text-[13px] font-semibold">Recovery message</h2>
-          <p className="mt-0.5 text-[11px] text-soft">
-            <span className="rounded bg-raised px-1.5 py-0.5 font-semibold">Simulated AI draft (template, no LLM)</span>
-          </p>
-          <div className="mt-2 min-h-0 flex-1 overflow-y-auto whitespace-pre-line rounded-md bg-panel p-2.5 text-[12.5px] leading-snug">
-            {active.message ?? 'No draft. The order data does not show what the customer owes, so a person needs to check it first.'}
-          </div>
-          <p className="mt-2 text-[12px] text-soft">Nothing is sent. A person reviews each message first.</p>
-        </section>
+        <Message key={`${active.order.id}:${active.kind}:${live}`} item={active} live={live} />
       </div>
     </div>
   );

@@ -1,7 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { runDeterministicRules } from '../engine/deterministicRules';
 import { detectLanguage } from '../engine/lexer';
-import { runLiveReview } from '../engine/liveReview';
+import { mergeLlmReview, runLiveReview } from '../engine/liveReview';
 import { buildPatch } from '../engine/patches';
 import type { Finding, Language, ReviewMode, ScanResult } from '../engine/types';
 import { assemble, scan } from '../engine/verdict';
@@ -26,13 +25,12 @@ export function usePreflight() {
   const [code, setCode] = useState(PRESETS[0].code.node);
   const [result, setResult] = useState<ScanResult>();
   const [scanning, setScanning] = useState(false);
-  const [mode, setMode] = useState<ReviewMode>('simulated');
-  const [apiKey, setApiKey] = useState('');
+  const [mode, setMode] = useState<ReviewMode>('live');
   const [signOffs, setSignOffs] = useState<Record<string, string>>({});
   const [metrics, setMetrics] = useState<Metrics>(EMPTY);
   const [exposure, setExposure] = useState<RecoveryCheck[]>([]);
 
-  const counted = useRef(new Set<string>());
+  const counted = useRef(new Map<string, { reds: number; yellows: number }>());
   const failingSince = useRef<number | undefined>(undefined);
   const request = useRef<AbortController | undefined>(undefined);
 
@@ -50,13 +48,15 @@ export function usePreflight() {
     } else failingSince.current ??= now;
 
     // Scanning the same code twice does not count its findings twice.
-    const isNew = !counted.current.has(next.code);
-    counted.current.add(next.code);
     const all = [...next.layer1, ...next.layer2];
+    const before = counted.current.get(next.code) ?? { reds: 0, yellows: 0 };
+    const reds = Math.max(before.reds, all.filter((f) => f.severity === 'RED').length);
+    const yellows = Math.max(before.yellows, all.filter(isWarning).length);
+    counted.current.set(next.code, { reds, yellows });
     setMetrics((m) => ({
       ...m,
-      hardBlocks: m.hardBlocks + (isNew ? all.filter((f) => f.severity === 'RED').length : 0),
-      yellows: m.yellows + (isNew ? all.filter(isWarning).length : 0),
+      hardBlocks: m.hardBlocks + reds - before.reds,
+      yellows: m.yellows + yellows - before.yellows,
       patchToPass: patchToPass ?? m.patchToPass,
     }));
   }, []);
@@ -73,18 +73,23 @@ export function usePreflight() {
       const controller = new AbortController();
       request.current = controller;
       setScanning(true);
-      setResult(undefined);
+      // A hard block does not depend on the AI, so show it now. Anything else waits for the review.
+      if (local.verdict === 'RED') record(local);
+      else setResult(undefined);
       try {
         const start = performance.now();
-        const review = await runLiveReview(source, lang, apiKey, controller.signal);
-        const layer1 = runDeterministicRules(source, lang);
-        record(assemble(source, lang, 'live', layer1, review, local.layer1Ms, performance.now() - start));
+        const reply = await runLiveReview(source, lang, controller.signal);
+        if ('error' in reply) record({ ...local, fallback: reply.error });
+        else {
+          const review = mergeLlmReview(source, local.layer1, { findings: local.layer2, evidence: local.evidence }, reply.review);
+          record(assemble(source, lang, review.layer1, review, local.layer1Ms, performance.now() - start, { mode: 'live', model: reply.model, savedReply: reply.saved }));
+        }
         setScanning(false);
       } catch {
         // A newer scan replaced this one.
       }
     },
-    [apiKey, record],
+    [record],
   );
 
   const runScan = () => {
@@ -128,8 +133,7 @@ export function usePreflight() {
     setCode(PRESETS[0].code.node);
     setResult(undefined);
     setScanning(false);
-    setMode('simulated');
-    setApiKey('');
+    setMode('live');
     setSignOffs({});
     setMetrics(EMPTY);
     setExposure([]);
@@ -138,7 +142,7 @@ export function usePreflight() {
   const recovery = useMemo(() => findRecoverable(SAMPLE_ORDERS, exposure), [exposure]);
 
   return {
-    presetId, language, code, setCode, result, scanning, mode, setMode, apiKey, setApiKey, signOffs, metrics, patch, recovery,
+    presetId, language, code, setCode, result, scanning, mode, setMode, signOffs, metrics, patch, recovery,
     stale: !!result && result.code !== code,
     runScan, load, applyPatch, signOff, reset,
   };

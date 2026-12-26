@@ -21,7 +21,11 @@ export function FindingCard({ finding: f, blocked, signedReason, onSignOff, onJu
   return (
     <article className={`space-y-1.5 rounded-lg border border-line bg-panel p-2.5 ${signedReason ? 'opacity-75' : ''}`}>
       <div className="flex items-center justify-between gap-2 text-[11px]">
-        <span className={`rounded px-1.5 py-0.5 font-semibold ${tone.badge}`}>{tone.label}</span>
+        <span className="flex gap-1">
+          <span className={`rounded px-1.5 py-0.5 font-semibold ${tone.badge}`}>{tone.label}</span>
+          {f.source === 'llm' && <span className="rounded bg-brand/20 px-1.5 py-0.5 font-semibold text-brand">Found by AI</span>}
+          {f.aiAlsoFlagged && <span className="rounded bg-brand/20 px-1.5 py-0.5 font-semibold text-brand">AI also flagged this line</span>}
+        </span>
         <button onClick={() => onJump(f.line)} className="font-mono text-brand hover:underline">
           Line {f.line}
         </button>

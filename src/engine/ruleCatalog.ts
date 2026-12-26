@@ -99,17 +99,10 @@ export const RULES: Record<RuleId, RuleCopy> = {
   },
   LLM_FINDING: {
     layer: 2,
-    title: 'Flagged by the live LLM',
+    title: 'Flagged by Gemini',
     owner: 'Open-ended logic review is what the model is for.',
     blastRadius: 'See the explanation above.',
     fixHint: 'Review the code path the model describes.',
-  },
-  LLM_UNAVAILABLE: {
-    layer: 2,
-    title: 'Live LLM review did not complete',
-    owner: 'A review that did not run cannot approve anything.',
-    blastRadius: 'Without the review, a logic bug could go unnoticed. The local analyzer still ran.',
-    fixHint: 'Check your key and try again, or switch to simulated mode.',
   },
 };
 

@@ -1,5 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
-  "functions": { "api/review.ts": { "maxDuration": 60 } }
+  "functions": { "api/review.ts": { "maxDuration": 15 }, "api/message.ts": { "maxDuration": 15 } }
 }

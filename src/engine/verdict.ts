@@ -1,6 +1,6 @@
 import { runDeterministicRules } from './deterministicRules';
 import { runSemanticReview, type SemanticReview } from './semanticReview';
-import type { Finding, Language, ReviewMode, ScanResult, Verdict } from './types';
+import type { Finding, Language, ScanResult, Verdict } from './types';
 
 export function decide(layer1: Finding[], layer2: Finding[]): Verdict {
   if (layer1.some((f) => f.severity === 'RED')) return 'RED';
@@ -15,17 +15,17 @@ export function scan(code: string, language: Language): ScanResult {
   const t1 = performance.now();
   const review = runSemanticReview(code, language);
   const t2 = performance.now();
-  return assemble(code, language, 'simulated', layer1, review, t1 - t0, t2 - t1);
+  return assemble(code, language, layer1, review, t1 - t0, t2 - t1);
 }
 
 export function assemble(
   code: string,
   language: Language,
-  mode: ReviewMode,
   layer1: Finding[],
   review: SemanticReview,
   layer1Ms: number,
   layer2Ms: number,
+  source: Pick<ScanResult, 'mode' | 'model' | 'savedReply' | 'fallback'> = { mode: 'simulated' },
 ): ScanResult {
-  return { code, language, mode, layer1, layer2: review.findings, evidence: review.evidence, verdict: decide(layer1, review.findings), layer1Ms, layer2Ms };
+  return { code, language, ...source, layer1, layer2: review.findings, evidence: review.evidence, verdict: decide(layer1, review.findings), layer1Ms, layer2Ms };
 }

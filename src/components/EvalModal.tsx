@@ -27,7 +27,7 @@ export function EvalModal({ onClose }: { onClose: () => void }) {
         <header className="flex items-start justify-between gap-4 px-5 pt-4">
           <div>
             <h2 id="eval-title" className="text-[16px] font-semibold">Eval results</h2>
-            <p className="text-soft">All 15 labelled snippets just ran in your browser in {Math.max(1, Math.round(took))}ms, using simulated mode.</p>
+            <p className="text-soft">All 15 labelled snippets just ran in your browser in {Math.max(1, Math.round(took))}ms, using the rules only, with no AI.</p>
           </div>
           <button onClick={() => dialog.current?.close()} className="rounded-md border border-line px-2.5 py-1 text-soft hover:text-ink">Close</button>
         </header>

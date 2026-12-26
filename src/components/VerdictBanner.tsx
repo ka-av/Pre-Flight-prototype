@@ -22,8 +22,8 @@ export function VerdictBanner({ result, scanning, stale, signedOff, patch, onApp
     return (
       <div aria-live="polite" className="flex h-[68px] items-center rounded-lg border border-line bg-panel px-4">
         <div>
-          <div className="text-[15px] font-semibold">{scanning ? 'Waiting for the live LLM review' : 'Ready to scan'}</div>
-          <div className="text-soft">{scanning ? 'Layer 1 has finished. The verdict appears when both layers are done.' : 'Run the scan, or pick a preset to scan it right away.'}</div>
+          <div className="text-[15px] font-semibold">{scanning ? 'Gemini is reviewing the code' : 'Ready to scan'}</div>
+          <div className="text-soft">{scanning ? 'Layer 1 found no hard block. The verdict appears when both layers are done.' : 'Run the scan, or pick a preset to scan it right away.'}</div>
         </div>
       </div>
     );
